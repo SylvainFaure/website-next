@@ -77,7 +77,8 @@ Before: the footer called an AWS Lambda holding a refresh token in env vars; tha
 - [x] Spotify connected locally (redirect URI `http://127.0.0.1:3000/admin/spotify/callback`), first sync done: 7,880 saved tracks, 1,376 albums, plays from Nov 16
 - [ ] After deploy: allow `https://<domain>/admin/spotify/callback` in the Spotify app
 - [ ] Later: our own "most played this week" with play counts, once there is enough history
-- [ ] After deploy: hourly Supabase cron job (`pg_cron` + `pg_net`) calling `/api/cron/music` with the secret stored in Supabase Vault (Vercel Hobby crons only run daily)
+- [x] Daily Vercel cron (`vercel.json`, 05:00 UTC) calling `/api/cron/music`; it also keeps the free Supabase project from pausing after 7 idle days
+- [ ] Later, for a finer history: hourly Supabase cron job (`pg_cron` + `pg_net`) calling `/api/cron/music` with the secret stored in Supabase Vault (Vercel Hobby crons only run daily)
 - [ ] Reconnect Spotify every 6 months (the admin warns 2 weeks before)
 - [ ] Remove the unused `SPOTIFY_REFRESH_TOKEN`, `SPOTIFY_TOKEN`, `SPOTIFY_TOKEN_URL`, `SPOTIFY_QUERY_URL`, `NEXT_PUBLIC_LAMBDA_SPOTIFY_URL`, `LAMBDA_SPOTIFY_DISCOGS`, `TABLE_NAME`, `COLLECTION_TABLE_NAME` env vars; delete the Spotify Lambda on AWS
 - [ ] Later: browse older history (pagination / by month)

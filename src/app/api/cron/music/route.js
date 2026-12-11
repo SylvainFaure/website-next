@@ -5,7 +5,7 @@ import { sameSecret } from '@/service/music/oauth'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-// Called every hour by a Supabase cron job with "Authorization: Bearer <CRON_SECRET>".
+// Called daily by the Vercel cron (vercel.json), which sends "Authorization: Bearer <CRON_SECRET>".
 export async function GET(request) {
   const token = request.headers.get('authorization')?.replace(/^Bearer /, '')
   if (!sameSecret(token, process.env.CRON_SECRET)) return new Response('Unauthorized', { status: 401 })
