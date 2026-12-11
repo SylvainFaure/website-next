@@ -9,6 +9,8 @@ import { parseId } from '@/service/lists/validation'
 import {
   EARLIER,
   NO_EDITION,
+  OWNED,
+  READ,
   bookFiltersQuery,
   byLastName,
   countBy,
@@ -18,6 +20,7 @@ import {
 } from '@/service/lists/bookFilters'
 import DeleteButton from '@/components/Admin/DeleteButton'
 import LangFlag from '@/components/LangFlag'
+import MarkReadForm from '@/components/Admin/MarkReadForm'
 import { deleteBookAction } from '@/app/admin/actions/books'
 import { requireAdmin } from '@/service/auth/admin'
 import { bookSuggestions, getBooksForAdmin } from '@/service/lists/books'
@@ -41,6 +44,7 @@ const BookRow = ({ book, filterQuery, highlighted }) => (
       </span>
       <LangFlag lang={book.lang} />
     </span>
+    {book.status === OWNED && <MarkReadForm id={book.id} />}
     <Link href={`/admin/books/${book.id}${filterQuery ? `?${filterQuery}` : ''}`} className="text-sm hover:underline">
       Edit
     </Link>
@@ -54,12 +58,17 @@ const withCounts = (counts, label = (value) => value) => (value) => ({
 })
 
 const filterOptions = (all, earlierCount) => {
+  const statuses = countBy(all, (b) => b.status)
   const years = countBy(all, (b) => b.year)
   const authors = countBy(all, (b) => b.author)
   const editions = countBy(all, (b) => b.edition)
   const langs = countBy(all, (b) => b.lang)
   const withoutEdition = all.filter((b) => !b.edition).length
   return {
+    statuses: [
+      { value: READ, label: `Read (${statuses[READ] ?? 0})` },
+      { value: OWNED, label: `Private shelf (${statuses[OWNED] ?? 0})` }
+    ],
     years: [
       ...Object.keys(years).sort((a, b) => b - a).map(withCounts(years)),
       ...(earlierCount ? [{ value: EARLIER, label: `Earlier (${earlierCount})` }] : [])
@@ -79,10 +88,15 @@ export default async function AdminBooksPage({ searchParams }) {
   const filters = parseBookFilters(params)
   // Book just saved from its edit page: its year is opened and the list scrolls to it
   const editedId = parseId(params.edited)
-  const { byYear, earlier } = await getBooksForAdmin()
-  const all = [...byYear.flatMap(({ books }) => books), ...earlier]
+  const { byYear, earlier, shelf } = await getBooksForAdmin()
+  const all = [...byYear.flatMap(({ books }) => books), ...earlier, ...shelf]
   const keep = (book) => matchesBookFilters(book, filters)
-  const groups = [...byYear, ...(earlier.length ? [{ year: 'Earlier', books: earlier }] : [])]
+  const groups = [
+    ...byYear,
+    ...(earlier.length ? [{ year: 'Earlier', books: earlier }] : []),
+    // Not read yet: hidden from the public site until marked as read
+    ...(shelf.length ? [{ year: 'Private shelf', books: shelf }] : [])
+  ]
     .map(({ year, books }) => ({ year, books: books.filter(keep) }))
     .filter(({ books }) => books.length > 0)
   const shown = groups.reduce((acc, { books }) => acc + books.length, 0)

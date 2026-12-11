@@ -1,6 +1,7 @@
 // Pure form parsing/validation for the lists CMS (no framework imports, unit-tested).
 // Each parser returns either { errors } (field → message) or { data }.
 
+import { OWNED, READ, isBookStatus } from './bookFilters.js'
 import { isBookLanguage } from './languages.js'
 
 export const COVER_MAX_BYTES = 4 * 1024 * 1024
@@ -91,6 +92,17 @@ export const parseConcertForm = (formData) => {
   return result(errors, { data })
 }
 
+// The "year" field: the year a book was read, empty for the "earlier" list. Returns { value } or { error }.
+export const parseReadYear = (formData, { currentYear = new Date().getFullYear() } = {}) => {
+  const year = str(formData, 'year')
+  if (!year) return { value: null }
+  const n = Number(year)
+  if (!/^\d{4}$/.test(year) || n < 1900 || n > currentYear + 1) {
+    return { error: `Year must be between 1900 and ${currentYear + 1}, or empty for "earlier".` }
+  }
+  return { value: n }
+}
+
 export const parseBookForm = (formData, { currentYear = new Date().getFullYear() } = {}) => {
   const errors = {}
 
@@ -99,10 +111,13 @@ export const parseBookForm = (formData, { currentYear = new Date().getFullYear()
     author: text(errors, 'author', str(formData, 'author'), { label: 'Author', required: true }),
     edition: text(errors, 'edition', str(formData, 'edition'), { label: 'Edition' }),
     lang: str(formData, 'lang'),
-    year: null
+    year: null,
+    // A form without the field (older clients) adds a read book, as before the private shelf
+    status: str(formData, 'status') || READ
   }
 
   if (!isBookLanguage(data.lang)) errors.lang = 'Choose a language.'
+  if (!isBookStatus(data.status)) errors.status = 'Choose read or private shelf.'
 
   data.isbn = null
   const isbn = str(formData, 'isbn')
@@ -111,15 +126,10 @@ export const parseBookForm = (formData, { currentYear = new Date().getFullYear()
     if (!data.isbn) errors.isbn = 'Invalid ISBN (10 or 13 digits, dashes allowed).'
   }
 
-  const year = str(formData, 'year')
-  if (year) {
-    const n = Number(year)
-    if (!/^\d{4}$/.test(year) || n < 1900 || n > currentYear + 1) {
-      errors.year = `Year must be between 1900 and ${currentYear + 1}, or empty for "earlier".`
-    } else {
-      data.year = n
-    }
-  }
+  const year = parseReadYear(formData, { currentYear })
+  if (year.error) errors.year = year.error
+  else if (year.value !== null && data.status === OWNED) errors.year = 'A book on the private shelf has no year read yet.'
+  else data.year = year.value
 
   const file = formData.get('cover')
   const cover = file && typeof file === 'object' && file.size > 0 ? file : null

@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import CoverZoom from '@/components/CoverZoom'
 import { saveBook } from '@/app/admin/actions/books'
 import LangFlag from '@/components/LangFlag'
+import { OWNED, READ } from '@/service/lists/bookFilters'
 import { BOOK_LANGUAGES } from '@/service/lists/languages'
 import { Field, FormFooter, Suggestions, inputClass } from './fields'
 
@@ -13,7 +14,8 @@ const toValues = (book) => ({
   edition: book?.edition ?? '',
   lang: book?.lang ?? '',
   isbn: book?.isbn ?? '',
-  year: book?.year ? String(book.year) : ''
+  year: book?.year ? String(book.year) : '',
+  status: book?.status ?? READ
 })
 
 const BookForm = ({ book, suggestions, returnQuery }) => {
@@ -44,8 +46,24 @@ const BookForm = ({ book, suggestions, returnQuery }) => {
         <input name="isbn" inputMode="numeric" defaultValue={values.isbn} className={`${inputClass} md:w-60`} />
       </Field>
 
+      {/* Radios rather than a <select>: React restores defaultChecked after a failed submit */}
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold text-text pb-1">Status</legend>
+        <div className="flex gap-4 py-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="status" value={READ} required defaultChecked={values.status === READ} />
+            Read (public)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="status" value={OWNED} required defaultChecked={values.status === OWNED} />
+            Private shelf (not read yet)
+          </label>
+        </div>
+        {errors.status && <span className="text-xs text-contrast">{errors.status}</span>}
+      </fieldset>
+
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Year read" hint="empty = “earlier” list" error={errors.year}>
+        <Field label="Year read" hint="empty = “earlier” list or private shelf" error={errors.year}>
           <input
             type="number"
             name="year"
@@ -55,7 +73,6 @@ const BookForm = ({ book, suggestions, returnQuery }) => {
             className={inputClass}
           />
         </Field>
-        {/* Radios rather than a <select>: React restores defaultChecked after a failed submit */}
         <fieldset className="flex flex-col gap-1">
           <legend className="text-sm font-semibold text-text pb-1">Language</legend>
           <div className="flex gap-4 py-2">

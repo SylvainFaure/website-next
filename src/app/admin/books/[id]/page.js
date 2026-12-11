@@ -14,7 +14,7 @@ export default async function EditBookPage({ params, searchParams }) {
   // Filters of the list this page was opened from, to return to it after saving
   const filterQuery = bookFiltersQuery(parseBookFilters(await searchParams))
 
-  const [book, books] = await Promise.all([getBook(id), listBooks()])
+  const [book, books] = await Promise.all([getBook(id), listBooks({ admin: true })])
   if (!book) notFound()
 
   return (

@@ -21,8 +21,8 @@ const FilterSelect = ({ label, value, options, onChange }) => (
   </label>
 )
 
-// Filters live in the URL (?year=&author=&edition=&lang=) so a filtered view can be reloaded or bookmarked.
-// options: { years, authors, editions, langs }, each [{ value, label }]
+// Filters live in the URL (?status=&year=&author=&edition=&lang=) so a filtered view can be reloaded or bookmarked.
+// options: { statuses, years, authors, editions, langs }, each [{ value, label }]
 const BookFilters = ({ filters, options, shown, total }) => {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -36,6 +36,7 @@ const BookFilters = ({ filters, options, shown, total }) => {
 
   return (
     <div className={`flex flex-wrap items-end gap-3 pb-6 transition-opacity ${pending ? 'opacity-60' : ''}`}>
+      <FilterSelect label="Shelf" value={filters.status} options={options.statuses} onChange={set('status')} />
       <FilterSelect label="Year" value={filters.year} options={options.years} onChange={set('year')} />
       <FilterSelect label="Author" value={filters.author} options={options.authors} onChange={set('author')} />
       <FilterSelect label="Publisher" value={filters.edition} options={options.editions} onChange={set('edition')} />

@@ -1,7 +1,13 @@
-// Book list filters (year, author, publisher, language), shared by the admin and the public page.
+// Book list filters (year, author, publisher, language, shelf), shared by the admin and the public page.
 // Pure module (no framework imports, unit-tested).
 
 import { isBookLanguage } from './languages.js'
+
+// Book status
+export const READ = 'read'
+// Private shelf: owned but not read yet, never shown on the public site
+export const OWNED = 'owned'
+export const isBookStatus = (value) => value === READ || value === OWNED
 
 export const EARLIER = 'earlier'
 export const NO_EDITION = '__none'
@@ -12,11 +18,13 @@ const first = (value) => (Array.isArray(value) ? value[0] : value) ?? ''
 export const parseBookFilters = (params = {}) => {
   const year = String(first(params.year))
   const lang = String(first(params.lang))
+  const status = String(first(params.status))
   return {
     year: year === EARLIER || /^\d{4}$/.test(year) ? year : '',
     author: String(first(params.author)).slice(0, 200),
     edition: String(first(params.edition)).slice(0, 200),
-    lang: isBookLanguage(lang) ? lang : ''
+    lang: isBookLanguage(lang) ? lang : '',
+    status: isBookStatus(status) ? status : ''
   }
 }
 
@@ -36,8 +44,12 @@ export const adminBooksUrl = (rawQuery = '', bookId) => {
   return `/admin/books${query ? `?${query}` : ''}`
 }
 
-export const matchesBookFilters = (book, { year = '', author = '', edition = '', lang = '' } = {}) =>
-  (!year || (year === EARLIER ? book.year === null : book.year === Number(year))) &&
+// A book without status is a read one (the public page only gets read books).
+const statusOf = (book) => book.status ?? READ
+
+export const matchesBookFilters = (book, { year = '', author = '', edition = '', lang = '', status = '' } = {}) =>
+  (!status || statusOf(book) === status) &&
+  (!year || (year === EARLIER ? book.year === null && statusOf(book) === READ : book.year === Number(year))) &&
   (!author || book.author === author) &&
   (!edition || (edition === NO_EDITION ? !book.edition : book.edition === edition)) &&
   (!lang || book.lang === lang)

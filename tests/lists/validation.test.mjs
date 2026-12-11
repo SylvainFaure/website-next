@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   normalizeIsbn,
   parseBookForm,
+  parseReadYear,
   parseConcertForm,
   parseId,
   sniffImageType
@@ -65,7 +66,8 @@ test('parseBookForm accepts a book without year (earlier list) or cover', () => 
     edition: null,
     lang: 'it',
     isbn: null,
-    year: null
+    year: null,
+    status: 'read'
   })
   assert.equal(result.cover, null)
   assert.equal(result.removeCover, false)
@@ -74,7 +76,8 @@ test('parseBookForm accepts a book without year (earlier list) or cover', () => 
 test('parseBookForm requires a known language', () => {
   const base = { title: 'Kairos', author: 'Jenny Erpenbeck' }
   assert.equal(parseBookForm(form({ ...base, lang: 'fr' })).data.lang, 'fr')
-  for (const lang of [undefined, '', 'en', 'IT', 'constructor', '__proto__']) {
+  assert.equal(parseBookForm(form({ ...base, lang: 'en' })).data.lang, 'en')
+  for (const lang of [undefined, '', 'de', 'IT', 'constructor', '__proto__']) {
     const fields = lang === undefined ? base : { ...base, lang }
     assert.ok(parseBookForm(form(fields)).errors.lang, String(lang))
   }
@@ -86,6 +89,22 @@ test('parseBookForm validates the year', () => {
   for (const year of ['1850', '2030', '20x5', '25']) {
     assert.ok(parseBookForm(form({ ...base, year }), { currentYear: 2026 }).errors.year, year)
   }
+})
+
+test('parseBookForm: status, and no year for a book on the private shelf', () => {
+  const base = { title: 'Il Gattopardo', author: 'Giuseppe Tomasi di Lampedusa', lang: 'it' }
+  assert.equal(parseBookForm(form(base)).data.status, 'read')
+  assert.equal(parseBookForm(form({ ...base, status: 'owned' })).data.status, 'owned')
+  assert.ok(parseBookForm(form({ ...base, status: 'lent' })).errors.status)
+  assert.ok(parseBookForm(form({ ...base, status: 'owned', year: '2025' }), { currentYear: 2026 }).errors.year)
+  assert.equal(parseBookForm(form({ ...base, status: 'read', year: '2025' }), { currentYear: 2026 }).data.year, 2025)
+})
+
+test('parseReadYear: empty = earlier', () => {
+  assert.deepEqual(parseReadYear(form({ year: '' })), { value: null })
+  assert.deepEqual(parseReadYear(form({})), { value: null })
+  assert.deepEqual(parseReadYear(form({ year: '2026' }), { currentYear: 2026 }), { value: 2026 })
+  assert.ok(parseReadYear(form({ year: '2030' }), { currentYear: 2026 }).error)
 })
 
 test('parseBookForm validates the cover type and size', () => {

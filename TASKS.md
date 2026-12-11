@@ -110,13 +110,14 @@ Before: the footer called an AWS Lambda holding a refresh token in env vars; tha
 
 Books read before 2021 go in the "earlier" section (`year = null`). The unread ones go on a private shelf, hidden from the public site, and can be marked as read later.
 
-- [ ] (me) Take photos of the book piles and put them in `books-import/photos/` (batches of 5-10, not committed)
-- [ ] Read the spines and write a draft list per batch (`Author - Title`, publisher, language guessed from the title), unreadable spines marked `?` instead of guessed
-- [ ] (me) Review the drafts: fix the flagged lines, mark which books I've read
-- [ ] `status` column (`read` | `owned`), imports default to `owned` so a mistake hides a book instead of publishing it
-- [ ] RLS: public read only `status = 'read'` (the anon key can query the table directly, a filter in the page code isn't enough); search, publisher facets and counts must exclude private books
-- [ ] Admin: filter read / private, "Mark as read" button with the year (null = earlier, or the current year)
-- [ ] Import with dedup on author + title against the 2021-2026 lists
+- [x] (me) Take photos of the book piles and put them in `books-import/photos/` (batches of 5-10, not committed)
+- [x] Read the spines and write a draft list per batch (`Author - Title`, publisher, language guessed from the title), unreadable spines marked `?` instead of guessed
+- [x] (me) Review the drafts: fix the flagged lines, mark which books I've read
+- [x] `status` column (`read` | `owned`), imports default to `owned` so a mistake hides a book instead of publishing it
+- [x] RLS: public read only `status = 'read'` (the anon key can query the table directly, a filter in the page code isn't enough); search, publisher facets and counts must exclude private books
+- [x] Admin: filter read / private, "Mark as read" button with the year (null = earlier, or the current year)
+- [x] Import with dedup on author + title against the 2021-2026 lists (batch 01, Dec 11: 112 books, 19 read, 93 on the shelf)
+- [ ] Next batches: more photos, including the 12 hidden spines of batch 01
 - Covers/ISBN: not from the photos; maybe later via an ISBN lookup (Open Library / Google Books), checking the edition
 
 ### 9. Weekly recommendations in the admin

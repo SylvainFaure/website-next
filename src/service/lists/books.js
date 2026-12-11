@@ -1,9 +1,10 @@
 import 'server-only'
 import { COVERS_BUCKET, coverUrl, getAdminClient, getPublicClient } from '@/service/supabase'
+import { OWNED, READ } from '@/service/lists/bookFilters'
 import { byAuthorThenTitle, groupByYear, uniqueSorted } from '@/service/lists/format'
 import { COVER_TYPES } from '@/service/lists/validation'
 
-const COLUMNS = 'id, title, author, edition, lang, isbn, year, cover_path'
+const COLUMNS = 'id, title, author, edition, lang, isbn, year, status, cover_path'
 
 const toBook = (row) => ({
   id: row.id,
@@ -13,6 +14,7 @@ const toBook = (row) => ({
   lang: row.lang,
   isbn: row.isbn,
   year: row.year,
+  status: row.status,
   coverPath: row.cover_path,
   cover: coverUrl(row.cover_path)
 })
@@ -23,38 +25,48 @@ const toRow = (data) => ({
   edition: data.edition,
   lang: data.lang,
   isbn: data.isbn,
-  year: data.year
+  year: data.year,
+  status: data.status
 })
 
-// In entry order.
-export const listBooks = async () => {
-  const { data, error } = await getPublicClient().from('books').select(COLUMNS).order('id')
+// In entry order. Public: read books only (RLS enforces it too). Admin: the private shelf included.
+export const listBooks = async ({ admin = false } = {}) => {
+  const query = admin
+    ? getAdminClient().from('books').select(COLUMNS)
+    : getPublicClient().from('books').select(COLUMNS).eq('status', READ)
+  const { data, error } = await query.order('id')
   if (error) throw error
   return data.map(toBook)
 }
 
-const splitBooks = (books) => ({
-  byYear: groupByYear(
-    books.filter((b) => b.year !== null),
-    (b) => b.year
-  ).map(({ year, items }) => ({ year, books: items })),
-  earlier: books.filter((b) => b.year === null).sort(byAuthorThenTitle)
-})
+const splitBooks = (books) => {
+  const read = books.filter((b) => b.status === READ)
+  return {
+    byYear: groupByYear(
+      read.filter((b) => b.year !== null),
+      (b) => b.year
+    ).map(({ year, items }) => ({ year, books: items })),
+    earlier: read.filter((b) => b.year === null).sort(byAuthorThenTitle),
+    shelf: books.filter((b) => b.status === OWNED).sort(byAuthorThenTitle)
+  }
+}
 
 // For the public page. Never throws, so a Supabase outage shows an empty list instead of breaking the page.
 export const getBooks = async () => {
   try {
-    return splitBooks(await listBooks())
+    const { byYear, earlier } = splitBooks(await listBooks())
+    return { byYear, earlier }
   } catch (error) {
     console.error('[lists] Could not load books', error)
     return { byYear: [], earlier: [] }
   }
 }
 
-export const getBooksForAdmin = async () => splitBooks(await listBooks())
+export const getBooksForAdmin = async () => splitBooks(await listBooks({ admin: true }))
 
+// Admin only: also finds books on the private shelf.
 export const getBook = async (id) => {
-  const { data, error } = await getPublicClient().from('books').select(COLUMNS).eq('id', id).maybeSingle()
+  const { data, error } = await getAdminClient().from('books').select(COLUMNS).eq('id', id).maybeSingle()
   if (error) throw error
   return data ? toBook(data) : null
 }
@@ -109,6 +121,18 @@ export const updateBook = async (id, data, { cover, removeCover }) => {
     throw error
   }
   if (existing.coverPath !== coverPath) await removeCovers([existing.coverPath])
+}
+
+// year: the year it was read, or null for the "earlier" list
+export const markBookRead = async (id, year) => {
+  const { data, error } = await getAdminClient()
+    .from('books')
+    .update({ status: READ, year })
+    .eq('id', id)
+    .eq('status', OWNED)
+    .select('id')
+  if (error) throw error
+  if (!data.length) throw new Error('Book not found on the private shelf')
 }
 
 export const deleteBook = async (id) => {

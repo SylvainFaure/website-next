@@ -4,10 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/service/auth/admin'
 import { adminBooksUrl } from '@/service/lists/bookFilters'
-import { createBook, deleteBook, updateBook } from '@/service/lists/books'
-import { formValues, parseBookForm, parseId, sniffImageType } from '@/service/lists/validation'
+import { createBook, deleteBook, markBookRead, updateBook } from '@/service/lists/books'
+import { formValues, parseBookForm, parseId, parseReadYear, sniffImageType } from '@/service/lists/validation'
 
-const FIELDS = ['title', 'author', 'edition', 'lang', 'isbn', 'year']
+const FIELDS = ['title', 'author', 'edition', 'lang', 'isbn', 'year', 'status']
 
 const revalidateBooks = () => {
   revalidatePath('/lists')
@@ -46,6 +46,24 @@ export async function saveBook(_prevState, formData) {
   // Back to the list with the filters it was opened from, scrolled to the edited book
   if (isEdit) redirect(adminBooksUrl(formData.get('returnQuery') ?? '', id))
   return { ok: true, message: `Added “${parsed.data.title}”.` }
+}
+
+// From the private shelf: the book becomes public, in the year given (empty = "earlier").
+export async function markBookReadAction(_prevState, formData) {
+  await requireAdmin()
+  const id = parseId(formData.get('id'))
+  if (!id) return { error: 'Invalid book id.' }
+  const year = parseReadYear(formData)
+  if (year.error) return { error: year.error }
+
+  try {
+    await markBookRead(id, year.value)
+  } catch (error) {
+    console.error('[admin] markBookRead', error)
+    return { error: `Could not mark the book as read: ${error.message}` }
+  }
+  revalidateBooks()
+  return { ok: true }
 }
 
 export async function deleteBookAction(formData) {
