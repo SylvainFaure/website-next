@@ -105,3 +105,37 @@ Before: the footer called an AWS Lambda holding a refresh token in env vars; tha
 - [ ] Check `npm run build`, `npm run lint`, `npm test` pass
 - [ ] Point the domain to Vercel and check the old URLs still resolve (redirects)
 - [ ] Replace the default create-next-app `README.md`
+
+### 8. Books: older reads + private shelf (from photos of the shelves)
+
+Books read before 2021 go in the "earlier" section (`year = null`). The unread ones go on a private shelf, hidden from the public site, and can be marked as read later.
+
+- [ ] (me) Take photos of the book piles and put them in `books-import/photos/` (batches of 5-10, not committed)
+- [ ] Read the spines and write a draft list per batch (`Author - Title`, publisher, language guessed from the title), unreadable spines marked `?` instead of guessed
+- [ ] (me) Review the drafts: fix the flagged lines, mark which books I've read
+- [ ] `status` column (`read` | `owned`), imports default to `owned` so a mistake hides a book instead of publishing it
+- [ ] RLS: public read only `status = 'read'` (the anon key can query the table directly, a filter in the page code isn't enough); search, publisher facets and counts must exclude private books
+- [ ] Admin: filter read / private, "Mark as read" button with the year (null = earlier, or the current year)
+- [ ] Import with dedup on author + title against the 2021-2026 lists
+- Covers/ISBN: not from the photos; maybe later via an ISBN lookup (Open Library / Google Books), checking the edition
+
+### 9. Weekly recommendations in the admin
+
+A weekly job (same pattern as `/api/cron/music`) fills a `recommendations` table (kind, payload, reason, status `new` / `accepted` / `dismissed`, week). The admin lists them with Accept / Dismiss; dismissed ones are never suggested again.
+
+#### 9a. Wantlist: 5 records from my Spotify listening
+
+Spotify's recommendations / related artists endpoints are closed to new apps, so the suggestions come from my own data.
+
+- [ ] "Played but not owned": most played / saved albums (`music_plays`, `music_library`, `music_top`) that are neither in the collection nor in the wantlist, matched to a Discogs vinyl release
+- [ ] Later: a few discovery picks from Claude based on the listening profile, each checked with a Discogs search (exists, vinyl pressing) before being shown
+- [ ] Accept adds the release to the Discogs wantlist (API, existing token); pick the master's main release by default
+- History only starts on Nov 16, 2026: early suggestions will lean on the saved library
+
+#### 9b. Concerts in Bologna
+
+- [ ] Sources: www.concertiabologna.it and www.zero.it (no API: scraping, check their terms/robots and how stable the pages are)
+- [ ] Match events against my top and saved artists (careful with homonyms), skip concerts already in the `concerts` table, rank by how much I listen to the artist
+- [ ] Accept creates the concert with `maybe = true` (so it goes to Google Calendar)
+
+- Discogs Marketplace deals: dropped. The API only exposes the lowest price per release (no condition, shipping or seller country), not enough to spot real deals
